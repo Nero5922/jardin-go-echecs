@@ -750,7 +750,7 @@ return{start,state:()=>({moves:moves.map(m=>m.slice()),opt:{...opt}})};
  [['r',0,0,'b'],['k',4,0,'b'],['p',3,1,'b'],['p',5,1,'b'],['n',5,2,'b'],['p',4,2,'b'],['p',4,3,'w'],['b',2,3,'w'],['q',3,4,'w'],['n',5,4,'w'],['k',6,4,'w']].forEach(([t,f,r,w])=>{el('ellipse',{cx:f*40+21,cy:r*40+36,rx:11,ry:2.6,fill:'#1d2a1c',opacity:.2},c);el('use',{href:'#pc-'+t,x:f*40+1,y:r*40,width:38,height:38,style:PSTY[w]},c)})}
 const views={'':'#vHome',go:'#vGo',echecs:'#vCh'};
 function route(){const h=location.hash.slice(1);const v=views[h]?h:'';for(const k in views)$(views[k]).hidden=k!==v;window.scrollTo(0,0)}
-$$('[data-go]').forEach(b=>b.onclick=()=>{const v=b.dataset.go;if(v)location.hash=v;else history.pushState('',document.title,location.pathname+location.search),route()});
+$$('[data-go]').forEach(b=>b.onclick=()=>{const v=b.dataset.go;if(v)location.hash=v;else{try{history.pushState('',document.title,location.pathname+location.search)}catch(e){location.hash=''}route()}});
 addEventListener('hashchange',route);
 const snap=()=>({go:GO.state(),ch:CH.state()});
 let ready=false;save=()=>{if(!ready)return;try{localStorage.setItem('jardin-jeux',JSON.stringify(snap()))}catch(e){}};
