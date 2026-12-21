@@ -1,0 +1,17 @@
+{
+  "name": "Jardin Go et Échecs",
+  "short_name": "Jardin",
+  "description": "Go et échecs avec un tuteur qui explique chaque coup. Fonctionne hors ligne.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e3e9df",
+  "theme_color": "#e3e9df",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

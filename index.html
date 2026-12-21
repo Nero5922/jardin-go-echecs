@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e3e9df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171b18" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jardin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Jardin Go et Échecs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Nunito+Sans:wght@400;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calme et doux
+   IDEA deux plateaux de bois posés sur un tatami matcha, un sensei commente chaque coup
+   PICTURE le plateau en grand ; à l'accueil, deux cartes-plateaux dessinées
+   COLOUR fond matcha brumeux, encre ardoise, bois kaya, cases sauge, jade pour les conseils, corail pour les dangers
+   TYPE Zen Maru Gothic (titres) + Nunito Sans (texte)
+   LAYOUT laptop : plateau à gauche, tuteur à droite ; téléphone : barre, plateau, boutons, tuteur */
+:root{color-scheme:light dark;
+--bg:light-dark(#e3e9df,#171b18);--panel:light-dark(#f3f6f0,#222823);--ink:light-dark(#23292a,#e6ebe4);--soft:light-dark(#5b6660,#a3ada6);--line:light-dark(#cdd6c9,#343c36);
+--jade:light-dark(#2f8a73,#5cc4a6);--jadebg:light-dark(#d8ede5,#1f3a32);--coral:light-dark(#cf5f48,#f08a72);--coralbg:light-dark(#f7e0d9,#3d2622);--gold:light-dark(#a8792e,#e0b56a);--goldbg:light-dark(#f3e7cf,#3a3020)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.band{padding-block:clamp(16px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Zen Maru Gothic","Nunito Sans",sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px)}
+h2{font-size:clamp(24px,2.8vw,32px)}
+h3{font-size:18px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.top h1{font-size:clamp(28px,3.6vw,40px)}
+.back{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;font:600 15px "Nunito Sans",sans-serif;padding:8px 14px;min-height:44px;cursor:pointer}
+.top .bar{margin-left:auto}
+.home-h p{color:var(--soft);margin:8px 0 0;max-width:46ch}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2.4vw,28px);margin-top:24px}
+.pick{display:grid;grid-template-rows:auto auto;border:1px solid var(--line);background:var(--panel);border-radius:22px;overflow:hidden;cursor:pointer;text-align:left;color:var(--ink);padding:0;font:inherit}
+.pick:hover{border-color:var(--jade)}
+.pick svg{display:block;width:100%;aspect-ratio:16/10}
+.pick div{padding:16px 20px 20px}
+.pick h2{margin-bottom:4px}
+.pick p{margin:0;color:var(--soft)}
+.offline{display:inline-flex;align-items:center;gap:8px;margin-top:18px;color:var(--soft);font-size:15px}
+.offline i{width:10px;height:10px;border-radius:50%;background:var(--jade)}
+.game{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr);gap:clamp(16px,2.4vw,32px);align-items:start}
+.boardbox{position:sticky;top:12px}
+.board{display:block;width:100%;max-width:min(100%,calc(100svh - 250px));margin:0 auto;aspect-ratio:1;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:var(--soft);font:600 14px "Nunito Sans",sans-serif;padding:7px 12px;border-radius:999px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px "Nunito Sans",sans-serif;padding:9px 16px;border-radius:999px;cursor:pointer;min-height:44px}
+.btn:hover,.seg button:hover,.back:hover{border-color:var(--jade)}
+.btn:focus-visible,.seg button:focus-visible,.sug:focus-visible,.pick:focus-visible,.back:focus-visible{outline:2px solid var(--jade);outline-offset:2px}
+.btn.main{background:var(--jade);border-color:var(--jade);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.actions{justify-content:center;margin-top:12px}
+.panel{display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.turn{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.turn b{font-family:"Zen Maru Gothic",sans-serif;font-size:20px}
+.dot{width:22px;height:22px;border-radius:50%;display:inline-block;vertical-align:-5px;margin-right:8px;flex:none}
+.dot.k{background:radial-gradient(circle at 35% 30%,#6a6f73,#121416 70%)}
+.dot.w{background:radial-gradient(circle at 35% 30%,#fff,#d6d2c8 75%);box-shadow:inset 0 0 0 1px #0002}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;font-size:14px;color:var(--soft)}
+.score div b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font:700 13px "Nunito Sans",sans-serif;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.p-good{background:var(--jadebg);color:var(--jade)}
+.p-ok{background:var(--goldbg);color:var(--gold)}
+.p-bad{background:var(--coralbg);color:var(--coral)}
+.last h3{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.last h3 .pill{margin-left:auto}
+ul.why{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+ul.why li{padding-left:20px;position:relative}
+ul.why li::before{content:"";position:absolute;left:4px;top:.6em;width:8px;height:8px;border-radius:50%;background:var(--jade)}
+ul.why li.neg::before{background:var(--coral)}
+.alt{margin:10px 0 0;font-size:15px;color:var(--soft)}
+.sugs{display:grid;gap:8px;margin-top:10px}
+.sug{display:grid;grid-template-columns:34px auto minmax(0,1fr);gap:10px;align-items:start;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;cursor:pointer;font:15px/1.4 "Nunito Sans",sans-serif}
+.sug:hover{border-color:var(--jade)}
+.sug .l{width:30px;height:30px;border-radius:50%;background:var(--jade);color:#fff;display:grid;place-items:center;font:700 15px "Zen Maru Gothic",sans-serif}
+.sug .c{font-weight:700;white-space:nowrap;padding-top:4px}
+.sug .t{padding-top:4px}
+.muted{color:var(--soft);font-size:15px;margin:6px 0 0}
+.toggles{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
+.toggles label{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer;min-height:32px}
+.toggles input{width:18px;height:18px;accent-color:var(--jade)}
+.end{background:var(--goldbg);border-color:transparent}
+.learn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+.lesson{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
+.lesson svg{width:96px;height:96px;border-radius:10px}
+.lesson .glyph{width:96px;height:96px;border-radius:10px;background:linear-gradient(135deg,#f4efe1 50%,#93ae8c 50%);display:grid;place-items:center;box-shadow:inset 0 0 0 4px #d9ac6a}
+.lesson p{margin:4px 0 0;font-size:15px;color:var(--soft)}
+.moves{font-size:15px;color:var(--soft);margin:8px 0 0;max-height:96px;overflow:auto}
+.foot{color:var(--soft);font-size:14px;margin-top:20px}
+.pv{border-color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade)}
+.pv-m{margin-top:12px}
+.pv h4{margin:12px 0 6px;font:700 15px "Nunito Sans",sans-serif}
+.pv .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pv .acts .btn{flex:1 1 auto}
+.sug.on{border-color:var(--jade);background:var(--jadebg)}
+.sb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;margin:0 auto 10px;max-width:min(100%,calc(100svh - 250px))}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:4px}
+.side.on{border-color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade)}
+.side .nm{font-weight:700;font-size:15px}
+.side .n{font:700 28px/1.1 "Zen Maru Gothic",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.side .d{grid-column:1/-1;font-size:13px;color:var(--soft);line-height:1.35;margin-top:2px}
+.side .d .gl{display:inline-flex;flex-wrap:wrap;vertical-align:middle}
+.side .d .gl svg{margin-right:-5px}
+.sb .bar2{grid-column:1/-1;height:10px;border-radius:99px;background:#f4f1ea;border:1px solid var(--line);overflow:hidden}
+.sb .bar2 i{display:block;height:100%;background:#23292a;transition:width .4s ease}
+.sb .bar2.inv{background:#23292a}
+.sb .bar2.inv i{background:#f4f1ea}
+.sb .lbl{grid-column:1/-1;margin:-2px 0 0;font-size:13px;color:var(--soft);text-align:center}
+@keyframes bump{0%{transform:scale(1.35);color:var(--jade)}100%{transform:scale(1)}}
+.bump{display:inline-block;animation:bump .5s ease-out}
+@media(prefers-reduced-motion:reduce){.bump{animation:none}.sb .bar2 i{transition:none}}
+@media(max-width:780px){.sb{max-width:100%}}
+.tip{color:var(--soft);font-size:14px;text-align:center;margin:8px 0 0}
+@media(min-width:781px){.pv-m{display:none!important}}
+@media(max-width:780px){.pv-d{display:none!important}}
+@keyframes drop{from{transform:scale(1.18);opacity:.4}to{transform:scale(1);opacity:1}}
+.new{animation:drop .22s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{opacity:.35}}
+.atari{animation:pulse 1.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.new,.atari{animation:none}}
+@media(max-width:960px){.learn{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:780px){.game{grid-template-columns:minmax(0,1fr)}.boardbox{position:static}.board{max-width:100%}}
+@media(max-width:600px){.learn,.picks{grid-template-columns:minmax(0,1fr)}.seg button{padding:7px 10px}.top .bar{margin-left:0}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <radialGradient id="gk" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#6b7074"/><stop offset=".55" stop-color="#22262a"/><stop offset="1" stop-color="#0c0d0f"/></radialGradient>
+  <radialGradient id="gw" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f1eee6"/><stop offset="1" stop-color="#cfcabe"/></radialGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecc993"/><stop offset="1" stop-color="#d9ac6a"/></linearGradient>
+
+ <linearGradient id="pIv" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#fffdf6"/><stop offset=".55" stop-color="#f3ebdb"/><stop offset="1" stop-color="#d9cbb0"/></linearGradient>
+ <linearGradient id="pEb" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#6c7378"/><stop offset=".45" stop-color="#2b3034"/><stop offset="1" stop-color="#121416"/></linearGradient>
+ <g id="pc-base"><path d="M21 91C21 84 26 80 33 80H67C74 80 79 84 79 91Z"/><path d="M28 80C28 77 31 75 35 75H65C69 75 72 77 72 80Z"/></g>
+ <symbol id="pc-p" viewBox="0 0 100 100"><g style="fill:var(--pf);stroke:var(--ps);stroke-width:2.4;stroke-linejoin:round">
+  <path d="M36 75C38 64 43 57 44 50H56C57 57 62 64 64 75Z"/><ellipse cx="50" cy="49" rx="13" ry="4.5"/><circle cx="50" cy="32" r="13"/><use href="#pc-base"/></g></symbol>
+ <symbol id="pc-r" viewBox="0 0 100 100"><g style="fill:var(--pf);stroke:var(--ps);stroke-width:2.4;stroke-linejoin:round">
+  <path d="M33 75L36 42H64L67 75Z"/><path d="M27 42V20H36V27H45V20H55V27H64V20H73V42Z"/><path d="M30 42H70" style="fill:none"/><path d="M38 58H62" style="fill:none;stroke:var(--pd)"/><use href="#pc-base"/></g></symbol>
+ <symbol id="pc-b" viewBox="0 0 100 100"><g style="fill:var(--pf);stroke:var(--ps);stroke-width:2.4;stroke-linejoin:round">
+  <path d="M39 75C42 66 45 60 45 54H55C55 60 58 66 61 75Z"/><ellipse cx="50" cy="53" rx="13" ry="4"/>
+  <path d="M50 17C63 27 67 41 59 50H41C33 41 37 27 50 17Z"/><path d="M55 28L46 40" style="fill:none;stroke:var(--pd);stroke-linecap:round"/><circle cx="50" cy="13" r="5"/><use href="#pc-base"/></g></symbol>
+ <symbol id="pc-n" viewBox="0 0 100 100"><g style="fill:var(--pf);stroke:var(--ps);stroke-width:2.4;stroke-linejoin:round">
+  <path d="M32 75C32 64 38 57 46 52C41 51 35 53 29 56C23 57 19 52 22 47C28 39 33 32 38 26L37 15L45 21C50 18 57 18 62 21C74 28 78 45 73 60C71 66 70 71 70 75Z"/>
+  <circle cx="41" cy="32" r="2.6" style="fill:var(--pd);stroke:none"/><path d="M60 25C66 32 69 42 67 54" style="fill:none;stroke:var(--pd);stroke-linecap:round"/><path d="M25 49L29 48" style="fill:none;stroke-linecap:round"/><use href="#pc-base"/></g></symbol>
+ <symbol id="pc-q" viewBox="0 0 100 100"><g style="fill:var(--pf);stroke:var(--ps);stroke-width:2.4;stroke-linejoin:round">
+  <path d="M35 75C38 66 40 59 39 53H61C60 59 62 66 65 75Z"/>
+  <path d="M31 53L23 27L37 41L37 21L46 39L50 16L54 39L63 21L63 41L77 27L69 53Z"/><ellipse cx="50" cy="53" rx="19" ry="4.5"/>
+  <circle cx="23" cy="25" r="4"/><circle cx="37" cy="19" r="4"/><circle cx="50" cy="13" r="4.4"/><circle cx="63" cy="19" r="4"/><circle cx="77" cy="25" r="4"/><use href="#pc-base"/></g></symbol>
+ <symbol id="pc-k" viewBox="0 0 100 100"><g style="fill:var(--pf);stroke:var(--ps);stroke-width:2.4;stroke-linejoin:round">
+  <path d="M35 75C38 66 40 58 39 51H61C60 58 62 66 65 75Z"/>
+  <path d="M31 51C25 37 33 26 44 30C47 31 49 33 50 36C51 33 53 31 56 30C67 26 75 37 69 51Z"/><ellipse cx="50" cy="51" rx="19" ry="4.5"/>
+  <path d="M46.5 7H53.5V14H60V20.5H53.5V31H46.5V20.5H40V14H46.5Z"/><use href="#pc-base"/></g></symbol>
+
+  <linearGradient id="cSheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#3a2408" stop-opacity=".08"/></linearGradient>
+  <radialGradient id="cCheck"><stop offset="0" stop-color="#e0674f" stop-opacity=".9"/><stop offset=".7" stop-color="#e0674f" stop-opacity=".35"/><stop offset="1" stop-color="#e0674f" stop-opacity="0"/></radialGradient>
+ </defs>
+</svg>
+
+<!-- ============ ACCUEIL ============ -->
+<section class="band" id="vHome">
+ <div class="wrap">
+  <div class="home-h">
+   <h1>Jardin Go et Échecs</h1>
+   <p>Deux jeux, un sensei qui explique chaque coup et vous montre les prochains coups intéressants.</p>
+  </div>
+  <div class="picks">
+   <button class="pick" data-go="go">
+    <svg viewBox="0 0 320 200" aria-hidden="true">
+     <rect width="320" height="200" fill="url(#wood)"/>
+     <g stroke="#4a3417" stroke-width="1.4" opacity=".7" id="pickGrid"></g>
+     <g id="pickStones"></g>
+    </svg>
+    <div><h2>Go</h2><p>Entourez plus d’espace que l’adversaire. Plateaux 9×9, 13×13 et 19×19.</p></div>
+   </button>
+   <button class="pick" data-go="echecs">
+    <svg viewBox="0 0 320 200" aria-hidden="true" id="pickChess"></svg>
+    <div><h2>Échecs</h2><p>Mettez le roi adverse échec et mat. Le tuteur repère les pièces en danger.</p></div>
+   </button>
+  </div>
+  <div class="offline"><i></i>Fonctionne hors ligne : contre l’ordinateur ou à deux sur le même téléphone.</div>
+ </div>
+</section>
+
+<!-- ============ GO ============ -->
+<section class="band" id="vGo" hidden>
+ <div class="wrap">
+  <div class="top">
+   <button class="back" data-go="">← Accueil</button>
+   <h1>Go</h1>
+   <div class="bar">
+    <div class="seg" role="group" aria-label="Taille du plateau"><button data-gn="9">9×9</button><button data-gn="13">13×13</button><button data-gn="19">19×19</button></div>
+    <div class="seg" role="group" aria-label="Adversaire"><button data-gm="ai">Ordinateur</button><button data-gm="pvp">À deux</button></div>
+   </div>
+  </div>
+  <div class="game">
+   <div class="boardbox">
+    <div class="sb" id="gSb" aria-live="polite"></div>
+    <svg id="gBoard" class="board" viewBox="0 0 1000 1000" role="img" aria-label="Plateau de go"></svg>
+    <p class="tip">1er toucher : le sensei explique le coup. 2e toucher au même endroit : la pierre est posée.</p>
+    <div class="card pv pv-m" id="gPvM" hidden></div>
+    <div class="bar actions"><button class="btn" id="gUndo">Annuler</button><button class="btn" id="gPass">Passer</button><button class="btn main" id="gNew">Nouvelle partie</button></div>
+   </div>
+   <div class="panel">
+    <div class="card">
+     <div class="turn"><div id="gTurn"></div><div class="seg" role="group" aria-label="Niveau" id="gLvl"><button data-gl="0">Débutant</button><button data-gl="1">Moyen</button></div></div>
+     <div class="toggles">
+      <label><input type="checkbox" id="gTutor" checked> Tuteur</label>
+      <label><input type="checkbox" id="gHints" checked> Suggestions sur le plateau</label>
+      <label><input type="checkbox" id="gTerr"> Voir les territoires</label>
+     </div>
+    </div>
+    <div class="card pv pv-d" id="gPvD" hidden></div>
+    <div id="gEnd" class="card end" hidden></div>
+    <div class="card last" id="gLast"></div>
+    <div class="card" id="gNext"></div>
+   </div>
+  </div>
+  <h2 style="margin-top:36px">Six idées pour bien commencer</h2>
+  <div class="learn" id="gLearn"></div>
+  <p class="foot">Comptage chinois : pierres + intersections entourées, 6,5 points de komi pour Blanc. Capturez les pierres mortes avant de passer. Le tuteur est un guide d’apprentissage, pas un joueur professionnel.</p>
+ </div>
+</section>
+
+<!-- ============ ÉCHECS ============ -->
+<section class="band" id="vCh" hidden>
+ <div class="wrap">
+  <div class="top">
+   <button class="back" data-go="">← Accueil</button>
+   <h1>Échecs</h1>
+   <div class="bar"><div class="seg" role="group" aria-label="Adversaire"><button data-cm="ai">Ordinateur</button><button data-cm="pvp">À deux</button></div></div>
+  </div>
+  <div class="game">
+   <div class="boardbox">
+    <div class="sb" id="cSb" aria-live="polite"></div>
+    <svg id="cBoard" class="board" viewBox="0 0 860 860" role="img" aria-label="Échiquier"></svg>
+    <p class="tip">Touchez une pièce puis sa case d’arrivée : le sensei explique le coup. Touchez encore cette case pour jouer.</p>
+    <div class="card pv pv-m" id="cPvM" hidden></div>
+    <div class="bar actions"><button class="btn" id="cUndo">Annuler</button><button class="btn main" id="cNew">Nouvelle partie</button></div>
+   </div>
+   <div class="panel">
+    <div class="card">
+     <div class="turn"><div id="cTurn"></div><div class="seg" role="group" aria-label="Niveau" id="cLvl"><button data-cl="0">Débutant</button><button data-cl="1">Moyen</button></div></div>
+     <div class="toggles">
+      <label><input type="checkbox" id="cTutor" checked> Tuteur</label>
+      <label><input type="checkbox" id="cHints" checked> Flèches de suggestion</label>
+     </div>
+     <p class="moves" id="cMoves"></p>
+    </div>
+    <div class="card pv pv-d" id="cPvD" hidden></div>
+    <div id="cEnd" class="card end" hidden></div>
+    <div class="card last" id="cLast"></div>
+    <div class="card" id="cNext"></div>
+   </div>
+  </div>
+  <h2 style="margin-top:36px">Six idées pour bien commencer</h2>
+  <div class="learn" id="cLearn"></div>
+  <p class="foot">Valeur des pièces : pion 1, cavalier 3, fou 3, tour 5, dame 9. La promotion se fait automatiquement en dame. Le tuteur calcule quelques coups à l’avance : c’est un guide pour apprendre, pas un grand maître.</p>
+ </div>
+</section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dot=c=>`<span class="dot ${c===1||c==='w'?(c==='w'?'w':'k'):'w'}"></span>`;
+const pressed=(sel,fn)=>$$(sel).forEach(b=>b.setAttribute('aria-pressed',fn(b)));
+let save=()=>{};
+const PSTY={w:'--pf:url(#pIv);--ps:#3a3934;--pd:#7a7366',b:'--pf:url(#pEb);--ps:#0b0c0d;--pd:#a3abb0'};
+const pieceSVG=(t,c,z)=>`<svg width="${z}" height="${z}" viewBox="0 0 100 100" aria-hidden="true"><use href="#pc-${t}" style="${PSTY[c]}"/></svg>`;
+const fmtN=x=>String(Math.round(x*10)/10).replace('.',',');
+const prevN={};
+function sbSide(key,dotHtml,name,val,det,on){const changed=prevN[key]!==undefined&&prevN[key]!==val;prevN[key]=val;
+ return`<div class="side${on?' on':''}">${dotHtml}<span class="nm">${name}</span><b class="n${changed?' bump':''}">${fmtN(val)}</b><div class="d">${det}</div></div>`}
+
+/* =================================================================== GO */
+const GO=(()=>{
+const LET='ABCDEFGHJKLMNOPQRST',KOMI=6.5,svg=$('#gBoard');
+let N=9,adj=[],B,toMove,caps,ko,last,passes,moves,over,explain,evals=[],hover=-1,aiTimer=0,newStone=-1,cell,dyn,pend=-1,pendRep=-1;
+const opt={mode:'ai',tutor:true,hints:true,terr:false,level:1};
+function setup(n){N=n;adj=[];for(let i=0;i<N*N;i++){const x=i%N,y=(i/N)|0,a=[];if(x>0)a.push(i-1);if(x<N-1)a.push(i+1);if(y>0)a.push(i-N);if(y<N-1)a.push(i+N);adj.push(a)}}
+const nm=i=>i<0?'passe':LET[i%N]+(N-((i/N)|0));
+const who=c=>c===1?'Noir':'Blanc';
+const gdot=c=>`<span class="dot ${c===1?'k':'w'}"></span>`;
+function group(b,i){const c=b[i],seen=new Set([i]),st=[i],libs=new Set();while(st.length){const p=st.pop();for(const q of adj[p]){if(b[q]===0)libs.add(q);else if(b[q]===c&&!seen.has(q)){seen.add(q);st.push(q)}}}return{stones:[...seen],libs}}
+function play(b,i,c,k){
+ if(b[i]!==0||i===k)return null;
+ const nb=b.slice();nb[i]=c;const cap=[];
+ for(const q of adj[i])if(nb[q]===3-c){const g=group(nb,q);if(!g.libs.size)for(const s of g.stones){nb[s]=0;cap.push(s)}}
+ const g=group(nb,i);if(!g.libs.size)return null;
+ return{b:nb,cap,g,ko:cap.length===1&&g.stones.length===1&&g.libs.size===1?cap[0]:-1};
+}
+function influence(b){const f=new Float32Array(N*N);for(let i=0;i<N*N;i++)if(b[i]){const g=b[i]===1?1:-1,x=i%N,y=(i/N)|0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const m=Math.abs(dx)+Math.abs(dy),X=x+dx,Y=y+dy;if(m>3||X<0||Y<0||X>=N||Y>=N)continue;f[Y*N+X]+=g*(4-m)}}return f}
+function evaluate(b,c,k){
+ const o=3-c,res=[];let stones=0;for(const v of b)if(v)stones++;
+ const early=stones<N*N*.16,R=N>=13?4:3,F=influence(b);
+ for(let i=0;i<N*N;i++){
+  if(b[i])continue;const r=play(b,i,c,k);if(!r)continue;
+  let s=0;const why=[];const add=(v,t)=>{s+=v;why.push({v,t})};
+  const x=i%N,y=(i/N)|0,d=Math.min(x,y,N-1-x,N-1-y);
+  const ownG=[],oppG=[],seen=new Set();
+  for(const q of adj[i])if(b[q]&&!seen.has(q)){const g=group(b,q);g.stones.forEach(t=>seen.add(t));(b[q]===c?ownG:oppG).push(g)}
+  const cap=r.cap.length,L=r.g.libs.size,sz=r.g.stones.length;
+  if(cap)add(22+12*cap,cap>1?`Capture ${cap} pierres adverses : elles quittent le plateau et comptent pour vous.`:'Capture une pierre adverse : on lui a retiré sa dernière liberté.');
+  const inA=ownG.filter(g=>g.libs.size===1),nA=inA.reduce((a,g)=>a+g.stones.length,0);
+  if(nA){if(L>=2)add(14+6*nA,`Sauve ${nA>1?nA+' pierres':'une pierre'} en atari : le groupe remonte à ${L} libertés.`);else if(!cap)add(-10,'Essaie de sauver le groupe, mais il resterait en atari.')}
+  if(L===1&&!cap)add(-38,'Auto-atari : votre groupe n’aurait qu’une liberté, l’adversaire le capturerait.');
+  else if(L===2&&sz>=3&&!cap&&!nA)add(-5,'Le groupe n’aurait que 2 libertés : il reste fragile.');
+  const weak=ownG.filter(g=>g.libs.size===2);
+  if(weak.length&&L>=3&&!nA)add(7,'Renforce un groupe qui n’avait que 2 libertés.');
+  let at=0;for(const g of oppG){if(r.b[g.stones[0]]===0)continue;const ng=group(r.b,g.stones[0]);if(ng.libs.size===1)at+=ng.stones.length}
+  if(at&&L>1)add(8+3*at,`Met ${at>1?at+' pierres':'une pierre'} en atari : il ne leur reste qu’une liberté.`);
+  if(adj[i].every(q=>b[q]===c)&&!nA&&!cap)add(-45,'Remplit votre propre œil : un groupe a besoin de deux yeux pour vivre.');
+  if(ownG.length>=2&&L>1)add(ownG.some(g=>g.libs.size<=2)?12:5,'Relie vos groupes : connectés, ils partagent leurs libertés.');
+  if(oppG.length>=2&&L>1)add(5,'Coupe deux groupes adverses l’un de l’autre.');
+  let own=0,opp=0,emp=0,nO=9,nP=9;
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=N||Y>=N||(!dx&&!dy))continue;const v=b[Y*N+X],m=Math.abs(dx)+Math.abs(dy);if(v===c)nO=Math.min(nO,m);else if(v===o)nP=Math.min(nP,m);if(Math.abs(dx)<=2&&Math.abs(dy)<=2){if(!v)emp++;else if(v===c)own++;else opp++}}
+  let open=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=x+dx,Y=y+dy;if(Math.abs(dx)+Math.abs(dy)>2||X<0||Y<0||X>=N||Y>=N)continue;const j=Y*N+X;if(!b[j]&&Math.abs(F[j])<3)open++}
+  if(open>=6&&L>1)add(Math.min(9,open*.7),'Prend de l’espace encore disputé : chaque intersection gagnée compte à la fin.');
+  if(early){
+   if(nO===1&&!cap&&!at&&!nA&&!weak.length)add(-7,'Coup lent : collé à votre propre pierre, il n’agrandit presque pas votre zone.');
+   if(d===0)add(-14,'Première ligne : trop près du bord en ouverture, on y gagne très peu.');
+   else if(d===1&&N>9)add(-3,'Deuxième ligne : un peu bas pour l’ouverture.');
+   else if(d===2||(d===3&&N>9))add(6,`${d+1}e ligne : bon équilibre entre territoire et influence.`);
+   const cx=x<=R?0:x>=N-1-R?1:-1,cy=y<=R?0:y>=N-1-R?1:-1;
+   if(cx>=0&&cy>=0&&d>=2){let free=true;for(let Y=0;Y<=R&&free;Y++)for(let X=0;X<=R;X++){const xx=cx?N-1-X:X,yy=cy?N-1-Y:Y;if(b[yy*N+xx]){free=false;break}}
+    if(free)add(16,'Prend un coin libre : un coin se protège avec peu de pierres grâce aux deux bords.')}
+   if(nO>=9&&nP>=9&&emp>=22)add(4,'Occupe une grande zone encore vide.');
+   if(nO>=2&&nO<=3&&nP>=3)add(4,'Extension depuis votre pierre : vous agrandissez votre zone.');
+   if(nP<=3&&nP>=2&&nO>3)add(3,'Approche une pierre adverse pour limiter son territoire.');
+   if(nP===1&&!cap&&!at&&!nA)add(-4,'Contact direct trop tôt : cela renforce souvent l’adversaire.');
+  }else{
+   if(!opp&&own>=3&&nP>=3&&!nA&&!cap)add(-8,'Joue dans votre propre territoire : ce coup ne rapporte rien.');
+   if(!own&&opp>=4&&nO>=3&&!cap)add(-6,'Invasion difficile : cette zone est déjà tenue par l’adversaire.');
+   if(nO>=2&&nP>=2&&emp>=16)add(5,'Grand point ouvert : il reste beaucoup d’espace à prendre ici.');
+   if(own&&opp&&L>=2&&!cap&&!at)add(2,'Point de frontière : fixe la limite entre les territoires.');
+  }
+  why.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+  res.push({i,s,why});
+ }
+ return res.sort((a,b)=>b.s-a.s);
+}
+function judge(c,i,list){
+ if(i<0)return{c,i,label:'Passe',cls:'p-ok',why:[{v:0,t:'Passer signifie : je pense qu’il ne reste plus de coup utile. Deux passes de suite terminent la partie.'}]};
+ const rank=list.findIndex(e=>e.i===i),e=list[rank]||{s:0,why:[]},best=list[0];
+ let label,cls;
+ if(rank<3||e.s>=best.s-2){label='Très bon coup';cls='p-good'}else if(e.s>=0){label='Coup correct';cls='p-ok'}else{label='Coup risqué';cls='p-bad'}
+ const why=e.why.slice(0,3);
+ if(!why.length)why.push({v:0,t:'Coup tranquille : il ne change pas la situation tactique autour de lui.'});
+ return{c,i,label,cls,why,alt:(cls!=='p-good'&&best&&best.i!==i)?best:null};
+}
+function areaScore(b){const sc=[0,0,0],seen=new Uint8Array(N*N),own=new Int8Array(N*N);
+ for(let i=0;i<N*N;i++){if(b[i]){sc[b[i]]++;continue}if(seen[i])continue;const reg=[i],st=[i];seen[i]=1;const bd=new Set();
+  while(st.length){const p=st.pop();for(const q of adj[p]){if(b[q])bd.add(b[q]);else if(!seen[q]){seen[q]=1;st.push(q);reg.push(q)}}}
+  if(bd.size===1){const c=[...bd][0];sc[c]+=reg.length;reg.forEach(r=>own[r]=c)}}
+ return{k:sc[1],w:sc[2]+KOMI,own}}
+function reset(n){setup(n);B=new Int8Array(N*N);toMove=1;caps=[0,0,0];ko=-1;last=-1;passes=0;moves=[];over=false;explain=null}
+function apply(i,talk){
+ const c=toMove;if(talk)explain=judge(c,i,evaluate(B,c,ko));
+ if(i<0){passes++;ko=-1}else{const r=play(B,i,c,ko);if(!r)return false;B=r.b;caps[c]+=r.cap.length;ko=r.ko;passes=0}
+ last=i;moves.push(i);toMove=3-c;if(passes>=2)over=true;return true;
+}
+function replay(list){reset(N);list.forEach((m,k)=>apply(m,k===list.length-1))}
+function estimate(b){const f=influence(b);let k=0,w=KOMI;for(let i=0;i<N*N;i++){if(b[i]===1)k++;else if(b[i]===2)w++;else if(f[i]>=3)k++;else if(f[i]<=-3)w++}return k-w}
+const fmtEst=d=>(d>0?`Noir +${d.toFixed(1)}`:`Blanc +${(-d).toFixed(1)}`).replace('.',',');
+const li=a=>a.map(r=>`<li class="${r.v<0?'neg':''}">${esc(r.t)}</li>`).join('');
+function previewHTML(i){
+ const c=toMove,o=3-c,r=play(B,i,c,ko);pendRep=-1;
+ if(!r)return`<h3>${nm(i)} · coup interdit</h3><p class="muted">${i===ko?'Règle du ko : vous ne pouvez pas reprendre tout de suite. Jouez d’abord ailleurs, de préférence une menace, puis revenez.':'Suicide : la pierre n’aurait aucune liberté et ne capture rien, c’est interdit.'}</p><div class="acts"><button class="btn" data-act="cancel">Fermer</button></div>`;
+ const j=judge(c,i,evals),L=r.g.libs.size,nx=[];
+ if(r.cap.length)nx.push({v:1,t:`Vous retirez ${r.cap.length} pierre${r.cap.length>1?'s':''} du plateau (marquée${r.cap.length>1?'s':''} d’une croix) : elle${r.cap.length>1?'s comptent':' compte'} pour vous.`});
+ nx.push({v:L>1?1:-1,t:`Votre groupe aura ${L} liberté${L>1?'s':''}${L===1?' : il pourra être capturé dès le coup suivant !':L===2?' : il faudra le surveiller.':', il est solide.'}`});
+ let at=0;const seen=new Set();for(const q of adj[i])if(r.b[q]===o&&!seen.has(q)){const g=group(r.b,q);g.stones.forEach(t=>seen.add(t));if(g.libs.size===1)at+=g.stones.length}
+ if(at)nx.push({v:1,t:`${at>1?at+' pierres adverses passent':'Une pierre adverse passe'} en atari : l’adversaire doit réagir tout de suite.`});
+ const rep=evaluate(r.b,o,r.ko)[0];
+ if(rep&&rep.s>=-3){pendRep=rep.i;const rw=rep.why.find(w=>w.v>0);nx.push({v:0,t:`Réponse probable de ${who(o)} en ${nm(rep.i)} (pierre fantôme « ? »)${rw?' : '+rw.t.charAt(0).toLowerCase()+rw.t.slice(1):'.'}`})}
+ else nx.push({v:1,t:`${who(o)} n’aurait plus de bon coup : il devrait passer.`});
+ nx.push({v:0,t:`Estimation du score : ${fmtEst(estimate(B))} → ${fmtEst(estimate(r.b))}.`});
+ return`<h3>${gdot(c)}Si vous jouez ${nm(i)}<span class="pill ${j.cls}">${j.label}</span></h3><h4>Pourquoi</h4><ul class="why">${li(j.why)}</ul><h4>Ce qui se passe ensuite</h4><ul class="why">${li(nx)}</ul>${j.alt?`<p class="alt">Le sensei préférerait <b>${nm(j.alt.i)}</b> : ${esc((j.alt.why[0]||{t:'coup plus solide.'}).t.toLowerCase())}</p>`:''}<div class="acts"><button class="btn main" data-act="play">Poser la pierre</button><button class="btn" data-act="cancel">Annuler</button></div>`;
+}
+function showPrev(){const h=pend>=0?previewHTML(pend):'';if(!h)pendRep=-1;for(const id of['#gPvM','#gPvD']){$(id).hidden=!h;$(id).innerHTML=h}
+ $$('#gNext .sug').forEach(b=>b.classList.toggle('on',+b.dataset.i===pend))}
+function choose(i){if(over||(opt.mode==='ai'&&toMove===2))return;if(pend===i&&play(B,i,toMove,ko))return human(i);pend=i;showPrev();drawDyn()}
+for(const id of['#gPvM','#gPvD'])$(id).addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;if(a.dataset.act==='play'&&pend>=0)human(pend);else{pend=-1;showPrev();drawDyn()}});
+function human(i){
+ if(over||(opt.mode==='ai'&&toMove===2))return;pend=-1;
+ if(!apply(i,true))return;newStone=i;refresh();
+ if(opt.mode==='ai'&&!over){clearTimeout(aiTimer);aiTimer=setTimeout(ai,520)}
+}
+function ai(){
+ if(over||toMove!==2||opt.mode!=='ai')return;
+ const list=evaluate(B,2,ko);let pick=-1;
+ if(list.length){const best=list[0];let e;
+  if(opt.level===0){const pool=list.filter(x=>x.s>best.s-14).slice(0,6);e=pool[(Math.random()*pool.length)|0]}
+  else{const top=list.slice(0,4).map(x=>({x,v:x.s+Math.random()*3}));top.sort((a,b)=>b.v-a.v);e=top[0].x}
+  pick=(best.s<-3||(passes===1&&best.s<4)||moves.length>N*N*2.5)?-1:e.i}
+ apply(pick,true);newStone=pick;refresh();
+}
+function drawStatic(){
+ svg.innerHTML='';cell=1000/(N+1);const P=i=>cell*(i+1);
+ const st=el('g',{},svg);
+ el('rect',{x:6,y:6,width:988,height:988,rx:22,fill:'url(#wood)'},st);
+ let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+ for(let k=0;k<46;k++){const y=rnd()*1000,a=rnd()*16-8;el('path',{d:`M10 ${y} C 300 ${y+a} 600 ${y-a*1.6} 990 ${y+a*.5}`,stroke:'#8a5a22',fill:'none','stroke-width':.6+rnd()*2.4,opacity:.05+rnd()*.07},st)}
+ const lw=N>13?1.4:1.8;
+ for(let k=0;k<N;k++){el('line',{x1:P(0),y1:P(k),x2:P(N-1),y2:P(k),stroke:'#4a3417','stroke-width':lw,opacity:.75},st);el('line',{x1:P(k),y1:P(0),x2:P(k),y2:P(N-1),stroke:'#4a3417','stroke-width':lw,opacity:.75},st)}
+ const h=N===9?[2,4,6]:N===13?[3,6,9]:[3,9,15];
+ h.forEach(a=>h.forEach(b=>{if(N===9&&(a===4)!==(b===4))return;el('circle',{cx:P(a),cy:P(b),r:cell*.09,fill:'#4a3417'},st)}));
+ const fs=Math.min(cell*.34,24);
+ for(let k=0;k<N;k++){
+  el('text',{x:P(k),y:cell*.42,'text-anchor':'middle','font-size':fs,fill:'#7a5a30','font-family':'Nunito Sans'},st).textContent=LET[k];
+  el('text',{x:cell*.42,y:P(k)+fs*.35,'text-anchor':'middle','font-size':fs,fill:'#7a5a30','font-family':'Nunito Sans'},st).textContent=N-k;
+ }
+ dyn=el('g',{},svg);
+}
+const XY=i=>[cell*(i%N+1),cell*(((i/N)|0)+1)];
+function stone(g,i,c,op,cls){
+ const[x,y]=XY(i),r=cell*.47,s=el('g',{opacity:op??1},g);if(cls)s.setAttribute('class',cls);
+ el('ellipse',{cx:x+r*.12,cy:y+r*.16,rx:r,ry:r*.96,fill:'#3a2408',opacity:.28},s);
+ el('circle',{cx:x,cy:y,r,fill:c===1?'url(#gk)':'url(#gw)',stroke:c===2?'#0002':'none','stroke-width':1},s);
+}
+function drawDyn(){
+ dyn.innerHTML='';
+ if(opt.terr){const f=influence(B);for(let i=0;i<N*N;i++)if(!B[i]&&Math.abs(f[i])>=3){const[x,y]=XY(i),w=cell*.3;el('rect',{x:x-w/2,y:y-w/2,width:w,height:w,rx:3,fill:f[i]>0?'#1d2124':'#fbfaf6',opacity:.7},dyn)}}
+ if(over){const{own}=areaScore(B);for(let i=0;i<N*N;i++)if(own[i]){const[x,y]=XY(i),w=cell*.34;el('rect',{x:x-w/2,y:y-w/2,width:w,height:w,rx:3,fill:own[i]===1?'#1d2124':'#fbfaf6',opacity:.85},dyn)}}
+ for(let i=0;i<N*N;i++)if(B[i])stone(dyn,i,B[i],1,i===newStone?'new':'');
+ if(last>=0&&B[last]){const[x,y]=XY(last);el('circle',{cx:x,cy:y,r:cell*.17,fill:'none',stroke:B[last]===1?'#f4efe4':'#23292a','stroke-width':Math.max(2,cell*.06)},dyn)}
+ if(opt.tutor){const done=new Set();for(let i=0;i<N*N;i++)if(B[i]&&!done.has(i)){const g=group(B,i);g.stones.forEach(s=>done.add(s));if(g.libs.size===1)g.stones.forEach(s=>{const[x,y]=XY(s);el('circle',{cx:x,cy:y,r:cell*.5,fill:'none',stroke:'#e0674f','stroke-width':Math.max(3,cell*.07),class:'atari'},dyn)})}}
+ if(opt.tutor&&opt.hints&&!over&&!(opt.mode==='ai'&&toMove===2))evals.slice(0,3).forEach((e,k)=>{if(e.s<0||e.i===pend)return;const[x,y]=XY(e.i);el('circle',{cx:x,cy:y,r:cell*.36,fill:'#2f8a73',opacity:.88},dyn);el('text',{x,y:y+cell*.13,'text-anchor':'middle','font-size':cell*.38,'font-weight':700,fill:'#fff','font-family':'Zen Maru Gothic'},dyn).textContent='ABC'[k]});
+ if(pend>=0&&!B[pend]){const r=play(B,pend,toMove,ko),[x,y]=XY(pend);stone(dyn,pend,toMove,r?.85:.35);
+  el('circle',{cx:x,cy:y,r:cell*.58,fill:'none',stroke:r?'#2f8a73':'#e0674f','stroke-width':Math.max(3,cell*.07),'stroke-dasharray':`${cell*.2} ${cell*.1}`},dyn);
+  if(r)r.cap.forEach(s=>{const[a,b]=XY(s),d=cell*.22;el('path',{d:`M${a-d} ${b-d}L${a+d} ${b+d}M${a+d} ${b-d}L${a-d} ${b+d}`,stroke:'#e0674f','stroke-width':Math.max(4,cell*.09),'stroke-linecap':'round'},dyn)});
+  if(pendRep>=0&&!B[pendRep]){const[a,b]=XY(pendRep);stone(dyn,pendRep,3-toMove,.4);el('text',{x:a,y:b+cell*.15,'text-anchor':'middle','font-size':cell*.42,'font-weight':700,fill:toMove===1?'#23292a':'#f4efe4','font-family':'Zen Maru Gothic'},dyn).textContent='?'}}
+ if(hover>=0&&!over&&hover!==pend){
+  if(!B[hover]){if(!(opt.mode==='ai'&&toMove===2)&&play(B,hover,toMove,ko))stone(dyn,hover,toMove,.45)}
+  else if(opt.tutor){const g=group(B,hover);g.libs.forEach(l=>{const[x,y]=XY(l);el('circle',{cx:x,cy:y,r:cell*.15,fill:'#2f8a73'},dyn)});
+   const[x,y]=XY(hover),lab=`${g.libs.size} liberté${g.libs.size>1?'s':''}`,w=lab.length*13+24,ty=y<cell*2?y+cell*.8:y-cell*.8;
+   el('rect',{x:Math.min(Math.max(x-w/2,8),992-w),y:ty-20,width:w,height:36,rx:18,fill:'#23292a',opacity:.92},dyn);
+   el('text',{x:Math.min(Math.max(x,8+w/2),992-w/2),y:ty+5,'text-anchor':'middle','font-size':20,fill:'#fff','font-family':'Nunito Sans','font-weight':700},dyn).textContent=lab}
+ }
+}
+function panel(){
+ const thinking=opt.mode==='ai'&&toMove===2&&!over;
+ $('#gTurn').innerHTML=over?'<b>Partie terminée</b>':`${gdot(toMove)}<b>${thinking?'L’ordinateur réfléchit…':opt.mode==='ai'?'À vous de jouer':'Au tour de '+who(toMove)}</b>`;
+ $('#gLvl').hidden=opt.mode!=='ai';
+ {const f=influence(B),own=over?areaScore(B).own:null;let ks=0,ws=0,kt=0,wt=0;
+  for(let i=0;i<N*N;i++){if(B[i]===1)ks++;else if(B[i]===2)ws++;else if(own?own[i]===1:f[i]>=3)kt++;else if(own?own[i]===2:f[i]<=-3)wt++}
+  const K=ks+kt,W=ws+wt+KOMI,pl=n=>n>1?'s':'',d=K-W;
+  $('#gSb').innerHTML=sbSide('gk',gdot(1),'Noir',K,`${ks} pierre${pl(ks)} + ${kt} territoire · ${caps[1]} prise${pl(caps[1])}`,!over&&toMove===1)
+   +sbSide('gw',gdot(2),'Blanc',W,`${ws} pierre${pl(ws)} + ${wt} territoire + 6,5 komi · ${caps[2]} prise${pl(caps[2])}`,!over&&toMove===2)
+   +`<div class="bar2" title="Part du score de Noir"><i style="width:${(K/(K+W)*100).toFixed(1)}%"></i></div><p class="lbl">${over?'Score final':'Score estimé, mis à jour à chaque coup'} : ${d>0?'Noir':'Blanc'} mène de ${fmtN(Math.abs(d))} point${Math.abs(d)>1?'s':''}</p>`}
+ const ec=$('#gEnd');
+ if(over){const s=areaScore(B),d=Math.abs(s.k-s.w).toFixed(1).replace('.',',');ec.hidden=false;
+  ec.innerHTML=`<h3>${s.k>s.w?'Noir':'Blanc'} gagne de ${d} points</h3><p class="muted">Noir ${s.k} · Blanc ${String(s.w).replace('.',',')} (dont 6,5 de komi). Les petits carrés montrent le territoire compté.</p>`}else ec.hidden=true;
+ const lc=$('#gLast'),nc=$('#gNext');
+ if(!opt.tutor){lc.innerHTML='<h3>Tuteur en pause</h3><p class="muted">Réactivez le tuteur pour voir l’explication de chaque coup.</p>';nc.hidden=true;return}
+ nc.hidden=false;
+ if(!explain)lc.innerHTML='<h3>Bienvenue au jardin</h3><p class="muted">Noir commence. Chaque pierre a des libertés (les intersections vides qui la touchent). Retirez-les toutes à l’adversaire et vous capturez ses pierres. À la fin, on compte l’espace entouré.</p>';
+ else{const e=explain;
+  lc.innerHTML=`<h3>${gdot(e.c)}${who(e.c)} · ${nm(e.i)}<span class="pill ${e.cls}">${e.label}</span></h3><ul class="why">${e.why.map(r=>`<li class="${r.v<0?'neg':''}">${esc(r.t)}</li>`).join('')}</ul>${e.alt?`<p class="alt">Le sensei aurait préféré <b>${nm(e.alt.i)}</b> : ${esc((e.alt.why[0]||{t:'coup plus solide.'}).t.toLowerCase())}</p>`:''}`}
+ if(over){nc.innerHTML='<h3>Et maintenant ?</h3><p class="muted">Regardez où se trouvent les territoires : c’est là que la partie s’est jouée.</p>';return}
+ if(opt.mode==='ai'&&toMove===2){nc.innerHTML='<h3>Coups intéressants</h3><p class="muted">Les suggestions reviennent dès que c’est votre tour.</p>';return}
+ const top=evals.slice(0,3).filter(e=>e.s>=0);
+ nc.innerHTML=`<h3>Coups intéressants pour ${who(toMove)}</h3>`+(top.length?`<div class="sugs">${top.map((e,k)=>`<button class="sug" data-i="${e.i}"><span class="l">${'ABC'[k]}</span><span class="c">${nm(e.i)}</span><span class="t">${esc((e.why.find(r=>r.v>0)||{t:'Coup solide et calme.'}).t)}</span></button>`).join('')}</div><p class="muted">Touchez une suggestion pour voir ce qu’elle change, touchez-la encore pour la jouer. Touchez une pierre pour voir ses libertés.</p>`:'<p class="muted">Plus aucun coup utile : il est temps de passer.</p>');
+}
+function refresh(){evals=over?[]:evaluate(B,toMove,ko);pend=-1;showPrev();drawDyn();panel();newStone=-1;
+ $('#gUndo').disabled=!moves.length;$('#gPass').disabled=over||(opt.mode==='ai'&&toMove===2);
+ pressed('[data-gn]',b=>+b.dataset.gn===N);pressed('[data-gm]',b=>b.dataset.gm===opt.mode);pressed('[data-gl]',b=>+b.dataset.gl===opt.level);save()}
+function pt(ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());const x=Math.round(q.x/cell-1),y=Math.round(q.y/cell-1);return x<0||y<0||x>=N||y>=N?-1:y*N+x}
+svg.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const i=pt(e);if(i!==hover){hover=i;drawDyn()}});
+svg.addEventListener('pointerleave',()=>{hover=-1;drawDyn()});
+svg.addEventListener('click',e=>{const i=pt(e);if(i<0)return;if(B[i]){pend=-1;showPrev();hover=i;drawDyn();return}hover=-1;choose(i)});
+$('#gNext').addEventListener('click',e=>{const b=e.target.closest('.sug');if(b)choose(+b.dataset.i)});
+$('#gPass').onclick=()=>human(-1);
+$('#gUndo').onclick=()=>{clearTimeout(aiTimer);let m=moves.slice(0,-1);if(opt.mode==='ai'&&m.length%2===1)m=m.slice(0,-1);replay(m);refresh()};
+$('#gNew').onclick=()=>{clearTimeout(aiTimer);reset(N);refresh()};
+$$('[data-gn]').forEach(b=>b.onclick=()=>{clearTimeout(aiTimer);reset(+b.dataset.gn);drawStatic();refresh()});
+$$('[data-gm]').forEach(b=>b.onclick=()=>{opt.mode=b.dataset.gm;refresh();if(opt.mode==='ai'&&toMove===2){clearTimeout(aiTimer);aiTimer=setTimeout(ai,400)}});
+$$('[data-gl]').forEach(b=>b.onclick=()=>{opt.level=+b.dataset.gl;refresh()});
+$('#gTutor').onchange=e=>{opt.tutor=e.target.checked;refresh()};
+$('#gHints').onchange=e=>{opt.hints=e.target.checked;refresh()};
+$('#gTerr').onchange=e=>{opt.terr=e.target.checked;refresh()};
+const LESSONS=[
+ ['Les libertés',['.....','..o..','.obo.','..o..','.....'],'Les intersections vides qui touchent une pierre sont ses libertés. Une pierre au centre en a 4, au bord 3, dans le coin 2.'],
+ ['La capture',['.....','..b..','.bwx.','..b..','.....'],'Si Noir joue en x, la pierre blanche n’a plus de liberté : elle est capturée et retirée du plateau.'],
+ ['L’atari',['.....','.bb..','bwwa.','.bb..','.....'],'Un groupe à une seule liberté est « en atari ». Le tuteur l’entoure en corail : sauvez-le ou capturez-le vite.'],
+ ['Deux yeux pour vivre',['bbbbb','bobob','bbbbb','wwwww','.....'],'Un groupe avec deux trous séparés (deux yeux) ne peut jamais être capturé. Ne remplissez pas vos propres yeux.'],
+ ['La règle du ko',['.....','.bw..','bxbw.','.bw..','.....'],'Blanc peut capturer en x, mais Noir ne peut pas reprendre aussitôt : il doit d’abord jouer ailleurs.'],
+ ['Coins, bords, centre',['.....','.....','..x..','.....','.....'],'Ouvrez dans les coins sur la 3e ou 4e ligne : deux bords vous aident à entourer de l’espace. Puis les bords, puis le centre.',1]];
+function mini(rows,corner){const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 100 100');const P=k=>10+k*20;
+ el('rect',{width:100,height:100,fill:'url(#wood)'},s);
+ for(let k=0;k<5;k++){el('line',{x1:corner?P(0):0,y1:P(k),x2:100,y2:P(k),stroke:'#4a3417','stroke-width':1},s);el('line',{x1:P(k),y1:corner?P(0):0,x2:P(k),y2:100,stroke:'#4a3417','stroke-width':1},s)}
+ rows.forEach((r,y)=>[...r].forEach((ch,x)=>{const cx=P(x),cy=P(y);
+  if(ch==='b'||ch==='w')el('circle',{cx,cy,r:9.3,fill:ch==='b'?'url(#gk)':'url(#gw)',stroke:ch==='w'?'#0003':'none','stroke-width':.6},s);
+  else if(ch==='o')el('circle',{cx,cy,r:3.6,fill:'#2f8a73'},s);
+  else if(ch==='a')el('circle',{cx,cy,r:4,fill:'#e0674f'},s);
+  else if(ch==='x')el('circle',{cx,cy,r:7.5,fill:'none',stroke:'#2f8a73','stroke-width':2.4},s)}));
+ if(corner)for(let y=1;y<=3;y++)for(let x=1;x<=3;x++)if(!(x===2&&y===2))el('rect',{x:P(x)-3,y:P(y)-3,width:6,height:6,rx:1,fill:'#2f8a73',opacity:.45},s);
+ return s}
+$('#gLearn').innerHTML=LESSONS.map(l=>`<div class="card lesson"><div></div><div><h3>${l[0]}</h3><p>${l[2]}</p></div></div>`).join('');
+$$('#gLearn .lesson>div:first-child').forEach((d,k)=>d.appendChild(mini(LESSONS[k][1],LESSONS[k][3])));
+function start(d){d=d&&d.moves?d:{N:9,moves:[56,24,60,20],opt:{}};Object.assign(opt,d.opt||{});setup(d.N);replay(d.moves);drawStatic();
+ $('#gTutor').checked=opt.tutor;$('#gHints').checked=opt.hints;$('#gTerr').checked=opt.terr;refresh();
+ if(opt.mode==='ai'&&toMove===2&&!over)aiTimer=setTimeout(ai,500)}
+return{start,state:()=>({N,moves:moves.slice(),opt:{...opt}})};
+})();
+
+/* =================================================================== ÉCHECS */
+const CH=(()=>{
+const svg=$('#cBoard');
+const V={p:100,n:320,b:330,r:500,q:900,k:0},PTS={p:1,n:3,b:3,r:5,q:9,k:0};
+const NAME={p:'pion',n:'cavalier',b:'fou',r:'tour',q:'dame',k:'roi'},FR={n:'C',b:'F',r:'T',q:'D',k:'R'};
+const GLY={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const col=p=>p?(p===p.toUpperCase()?'w':'b'):null,low=p=>p.toLowerCase();
+const sq=i=>'abcdefgh'[i&7]+(8-(i>>3));
+const who=c=>c==='w'?'Blanc':'Noir';
+const cdot=c=>`<span class="dot ${c==='w'?'w':'k'}"></span>`;
+const ROW=a=>a;
+const PST={
+ p:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+ n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+ b:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+ r:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+ q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+ k:[].concat(...Array(4).fill([-30,-40,-40,-50,-50,-40,-40,-30]),[-20,-30,-30,-40,-40,-30,-30,-20],[-10,-20,-20,-20,-20,-20,-20,-10],[20,20,0,0,0,0,20,20],[20,30,10,0,0,10,30,20])};
+const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],DI=[[-1,-1],[-1,1],[1,-1],[1,1]],OR=[[-1,0],[1,0],[0,-1],[0,1]];
+const inB=(r,f)=>r>=0&&r<8&&f>=0&&f<8;
+function attackers(b,i,by,any){
+ const out=[],r=i>>3,f=i&7,W=by==='w',hit=p=>{out.push(p);return any};
+ const pr=W?r+1:r-1,pp=W?'P':'p';
+ for(const df of[-1,1])if(inB(pr,f+df)&&b[pr*8+f+df]===pp&&hit(pp))return out;
+ const n=W?'N':'n',k=W?'K':'k';
+ for(const[dr,df]of KN)if(inB(r+dr,f+df)&&b[(r+dr)*8+f+df]===n&&hit(n))return out;
+ for(const[dr,df]of KG)if(inB(r+dr,f+df)&&b[(r+dr)*8+f+df]===k&&hit(k))return out;
+ for(const[dirs,set]of[[DI,W?'BQ':'bq'],[OR,W?'RQ':'rq']])for(const[dr,df]of dirs){let rr=r+dr,ff=f+df;while(inB(rr,ff)){const p=b[rr*8+ff];if(p){if(set.includes(p)&&hit(p))return out;break}rr+=dr;ff+=df}}
+ return out}
+const attacked=(b,i,by)=>attackers(b,i,by,true).length>0;
+function gen(s){const b=s.b,me=s.turn,ms=[];
+ for(let i=0;i<64;i++){const p=b[i];if(!p||col(p)!==me)continue;const t=low(p),r=i>>3,f=i&7;
+  const push=(to,x)=>ms.push(Object.assign({f:i,t:to,p,c:b[to]},x||{}));
+  if(t==='p'){const d=me==='w'?-1:1,start=me==='w'?6:1,lastR=me==='w'?0:7,r1=r+d,pr=me==='w'?'Q':'q';
+   if(r1<0||r1>7)continue;
+   if(!b[r1*8+f]){r1===lastR?push(r1*8+f,{promo:pr}):push(r1*8+f);if(r===start&&!b[(r+2*d)*8+f])push((r+2*d)*8+f,{dbl:true})}
+   for(const df of[-1,1]){const ff=f+df;if(ff<0||ff>7)continue;const to=r1*8+ff;if(b[to]&&col(b[to])!==me)r1===lastR?push(to,{promo:pr}):push(to);else if(to===s.ep)push(to,{ep:true,c:me==='w'?'p':'P'})}
+  }else if(t==='n'||t==='k'){
+   for(const[dr,df]of t==='n'?KN:KG){if(!inB(r+dr,f+df))continue;const to=(r+dr)*8+f+df;if(!b[to]||col(b[to])!==me)push(to)}
+   if(t==='k'){const o=me==='w'?'b':'w',h=me==='w'?56:0,R=me==='w'?'R':'r',cr=s.cr;
+    if(i===h+4&&(me==='w'?cr.K:cr.k)&&!b[h+5]&&!b[h+6]&&b[h+7]===R&&!attacked(b,h+4,o)&&!attacked(b,h+5,o)&&!attacked(b,h+6,o))push(h+6,{castle:'K'});
+    if(i===h+4&&(me==='w'?cr.Q:cr.q)&&!b[h+3]&&!b[h+2]&&!b[h+1]&&b[h]===R&&!attacked(b,h+4,o)&&!attacked(b,h+3,o)&&!attacked(b,h+2,o))push(h+2,{castle:'Q'})}
+  }else{for(const[dr,df]of t==='b'?DI:t==='r'?OR:DI.concat(OR)){let rr=r+dr,ff=f+df;while(inB(rr,ff)){const to=rr*8+ff;if(b[to]){if(col(b[to])!==me)push(to);break}push(to);rr+=dr;ff+=df}}}
+ }
+ return ms}
+function make(s,m){const b=s.b.slice();b[m.t]=m.promo||m.p;b[m.f]='';
+ if(m.ep)b[m.t+(s.turn==='w'?8:-8)]='';
+ if(m.castle){const h=m.t>>3<<3;if(m.castle==='K'){b[h+5]=b[h+7];b[h+7]=''}else{b[h+3]=b[h];b[h]=''}}
+ const cr={...s.cr};if(m.p==='K')cr.K=cr.Q=false;if(m.p==='k')cr.k=cr.q=false;
+ for(const x of[m.f,m.t]){if(x===63)cr.K=false;if(x===56)cr.Q=false;if(x===7)cr.k=false;if(x===0)cr.q=false}
+ return{b,turn:s.turn==='w'?'b':'w',cr,ep:m.dbl?(m.f+m.t)/2:-1,n:s.n+1}}
+const kingAt=(b,c)=>b.indexOf(c==='w'?'K':'k');
+const inCheck=s=>attacked(s.b,kingAt(s.b,s.turn),s.turn==='w'?'b':'w');
+const legal=s=>gen(s).filter(m=>{const ns=make(s,m);return!attacked(ns.b,kingAt(ns.b,s.turn),ns.turn)});
+function evalS(s){let v=0;for(let i=0;i<64;i++){const p=s.b[i];if(!p)continue;const t=low(p),w=col(p)==='w',x=V[t]+PST[t][w?i:i^56];v+=w?x:-x}return s.turn==='w'?v:-v}
+const mv=m=>(m.c?10*V[low(m.c)]-V[low(m.p)]+1000:0)+(m.promo?900:0);
+const order=ms=>ms.sort((a,b)=>mv(b)-mv(a));
+function qs(s,a,bt,d){const st=evalS(s);if(st>=bt)return bt;if(st>a)a=st;if(d<=0)return a;
+ for(const m of order(legal(s).filter(m=>m.c||m.promo))){const v=-qs(make(s,m),-bt,-a,d-1);if(v>=bt)return bt;if(v>a)a=v}return a}
+function nega(s,d,a,bt){const ms=legal(s);if(!ms.length)return inCheck(s)?-100000+s.n:0;if(d===0)return qs(s,a,bt,4);
+ for(const m of order(ms)){const v=-nega(make(s,m),d-1,-bt,-a);if(v>=bt)return bt;if(v>a)a=v}return a}
+function rank(s,d){return order(legal(s)).map(m=>({m,s:-nega(make(s,m),d-1,-1e6,1e6)})).sort((x,y)=>y.s-x.s)}
+function bestMove(s,d){let a=-1e6,best=[];for(const m of order(legal(s))){const v=-nega(make(s,m),d-1,-1e6,-a+1);if(v>a){a=v;best=[m]}else if(v===a)best.push(m)}return best[(Math.random()*best.length)|0]}
+function hanging(st,j){const p=st.b[j];if(!p||low(p)==='k')return false;const me=col(p),op=me==='w'?'b':'w',at=attackers(st.b,j,op);if(!at.length)return false;const def=attackers(st.b,j,me,true).length;return!def||Math.min(...at.map(x=>PTS[low(x)]||99))<PTS[low(p)]}
+function feats(s,m){
+ const ns=make(s,m),me=s.turn,op=ns.turn,t=low(m.p),out=[],add=(v,x)=>out.push({v,t:x});
+ const reply=legal(ns);
+ if(!reply.length){if(inCheck(ns))add(100,'Échec et mat ! Le roi adverse ne peut plus s’échapper.');else add(-30,'Pat : l’adversaire ne peut plus bouger sans être en échec, la partie est nulle.')}
+ else if(inCheck(ns))add(8,'Échec au roi : l’adversaire doit d’abord parer la menace.');
+ if(m.c)add(PTS[low(m.c)]*6,`Prend un${['r','q'].includes(low(m.c))?'e':''} ${NAME[low(m.c)]} (${PTS[low(m.c)]} point${PTS[low(m.c)]>1?'s':''}).`);
+ if(m.promo)add(40,'Promotion : le pion arrive au bout et devient une dame !');
+ if(m.castle)add(15,'Roque : le roi se met à l’abri et la tour entre en jeu.');
+ if(s.n<30){
+  if((t==='n'||t==='b')&&(m.f>>3)===(me==='w'?7:0))add(8,'Développe une pièce : sortez cavaliers et fous tôt dans la partie.');
+  if(t==='q'&&s.n<10&&!m.c)add(-6,'Dame sortie tôt : elle risque d’être chassée et de faire perdre du temps.');
+  if(t==='k'&&!m.castle)add(-10,'Le roi bouge sans roquer : il perd le droit de roquer et reste exposé.');
+  if([27,28,35,36].includes(m.t)&&(t==='p'||t==='n'))add(7,'Occupe le centre : les pièces y contrôlent plus de cases.');
+ }
+ const mine=low(m.promo||m.p);
+ if(hanging(ns,m.t))add(-PTS[mine]*6,`Votre ${NAME[mine]} en ${sq(m.t)} est en danger : ${attackers(ns.b,m.t,me,true).length?'une pièce adverse moins chère le menace':'il n’est pas protégé'}.`);
+ else if(hanging(s,m.f)&&t!=='k')add(PTS[t]*4,`Met votre ${NAME[t]} à l’abri : il était menacé en ${sq(m.f)}.`);
+ for(let j=0;j<64;j++)if(j!==m.t&&ns.b[j]&&col(ns.b[j])===me&&hanging(ns,j)&&!hanging(s,j)){add(-PTS[low(ns.b[j])]*5,`Laisse votre ${NAME[low(ns.b[j])]} en ${sq(j)} sans défense.`);break}
+ const tg=gen({...ns,turn:me,ep:-1}).filter(x=>x.f===m.t&&x.c&&low(x.c)!=='k'&&(PTS[low(x.c)]>PTS[mine]||!attackers(ns.b,x.t,op,true).length));
+ if(tg.length>=2)add(12,`Fourchette : attaque ${NAME[low(tg[0].c)]} et ${NAME[low(tg[1].c)]} en même temps, l’adversaire ne pourra en sauver qu’un.`);
+ else if(tg.length)add(5,`Attaque ${['r','q'].includes(low(tg[0].c))?'la':'le'} ${NAME[low(tg[0].c)]} en ${sq(tg[0].t)}.`);
+ return out.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+}
+function san(s,m){
+ if(m.castle)return m.castle==='K'?'O-O':'O-O-O';
+ const t=low(m.p);let x;
+ if(t==='p')x=(m.c?'abcdefgh'[m.f&7]+'x':'')+sq(m.t)+(m.promo?'=D':'');
+ else{const others=legal(s).filter(o=>o.p===m.p&&o.t===m.t&&o.f!==m.f);let d='';if(others.length)d=others.every(o=>(o.f&7)!==(m.f&7))?'abcdefgh'[m.f&7]:String(8-(m.f>>3));x=FR[t]+d+(m.c?'x':'')+sq(m.t)}
+ const ns=make(s,m);return x+(inCheck(ns)?(legal(ns).length?'+':'#'):'')}
+const same=(a,b)=>a.f===b.f&&a.t===b.t;
+function judge(s,m,list){
+ const best=list[0],e=list.find(x=>same(x.m,m))||best,loss=best.s-e.s;
+ let label,cls;
+ if(loss<=30){label='Très bon coup';cls='p-good'}else if(loss<=100){label='Coup correct';cls='p-ok'}else if(loss<=300){label='Imprécision';cls='p-bad'}else{label='Gaffe';cls='p-bad'}
+ const why=feats(s,m).slice(0,3);
+ if(loss>100&&!why.some(w=>w.v<0))why.push({v:-1,t:'Ce coup permet à l’adversaire de gagner du matériel ou une meilleure position.'});
+ if(!why.length)why.push({v:0,t:'Coup calme qui améliore la position de vos pièces.'});
+ let alt=null;if(cls!=='p-good'){const f=feats(s,best.m).find(w=>w.v>0);alt={san:san(s,best.m),t:f?f.t:'il garde l’équilibre et ne laisse rien en prise.'}}
+ return{c:s.turn,san:san(s,m),label,cls,why,alt}}
+
+const START='rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR';
+let S,hist,moves,explain,list=[],sel=-1,lastM=null,over=null,aiTimer=0,sans=[],pend=null,pendRep=null;
+const opt={mode:'ai',tutor:true,hints:true,level:1};
+function reset(){S={b:[...START].map(c=>c==='.'?'':c),turn:'w',cr:{K:true,Q:true,k:true,q:true},ep:-1,n:0};hist=[];moves=[];sans=[];explain=null;lastM=null;over=null;sel=-1}
+function status(){const ms=legal(S);if(!ms.length)return inCheck(S)?{t:`Échec et mat, ${who(S.turn==='w'?'b':'w')} gagne`,d:'Le roi est attaqué et ne peut plus s’échapper.'}:{t:'Pat, partie nulle',d:'Le camp au trait n’a aucun coup légal mais n’est pas en échec.'};
+ if(S.b.every(p=>!p||low(p)==='k'))return{t:'Partie nulle',d:'Il ne reste que les deux rois.'};return null}
+function apply(m,talk){if(talk)explain=judge(S,m,rank(S,2));sans.push(san(S,m));hist.push(S);S=make(S,m);moves.push([m.f,m.t]);lastM=m;over=status()}
+function replay(list){reset();list.forEach(([f,t],k)=>{const m=legal(S).find(x=>x.f===f&&x.t===t);if(m)apply(m,k===list.length-1)})}
+const myTurn=()=>!(opt.mode==='ai'&&S.turn==='b');
+const li=a=>a.map(r=>`<li class="${r.v<0?'neg':''}">${esc(r.t)}</li>`).join('');
+function fmtEval(x){if(x>50000)return'vous pouvez forcer l’échec et mat !';if(x<-50000)return'l’adversaire peut forcer l’échec et mat.';if(Math.abs(x)<50)return'position à peu près équilibrée.';const v=(Math.abs(x)/100).toFixed(1).replace('.',',');return x>0?`vous êtes mieux (environ +${v} pion).`:`vous êtes moins bien (environ −${v} pion).`}
+function previewHTML(m){
+ const ns=make(S,m),j=judge(S,m,list),nx=[];pendRep=null;
+ if(m.c)nx.push({v:1,t:`Vous prenez ${PTS[low(m.c)]} point${PTS[low(m.c)]>1?'s':''} de matériel.`});
+ const reps=rank(ns,1);
+ if(!reps.length)nx.push({v:1,t:inCheck(ns)?'L’adversaire n’a plus aucun coup : échec et mat, vous gagnez !':'L’adversaire n’a plus aucun coup mais n’est pas en échec : pat, partie nulle.'});
+ else{const rp=reps[0];pendRep=rp.m;const rf=feats(ns,rp.m).find(w=>w.v>0);
+  nx.push({v:0,t:`Réponse probable de ${who(ns.turn)} : ${san(ns,rp.m)} (flèche corail)${rf?' : '+rf.t.charAt(0).toLowerCase()+rf.t.slice(1):'.'}`});
+  nx.push({v:-rp.s<-50?-1:0,t:'Après cette réponse, '+fmtEval(-rp.s)})}
+ return`<h3>${cdot(S.turn)}Si vous jouez ${esc(j.san)}<span class="pill ${j.cls}">${j.label}</span></h3><h4>Pourquoi</h4><ul class="why">${li(j.why)}</ul><h4>Ce qui se passe ensuite</h4><ul class="why">${li(nx)}</ul>${j.alt?`<p class="alt">Le sensei préférerait <b>${esc(j.alt.san)}</b> : ${esc(j.alt.t.charAt(0).toLowerCase()+j.alt.t.slice(1))}</p>`:''}<div class="acts"><button class="btn main" data-act="play">Jouer ce coup</button><button class="btn" data-act="cancel">Annuler</button></div>`}
+function showPrev(){const h=pend?previewHTML(pend):'';if(!h)pendRep=null;for(const id of['#cPvM','#cPvD']){$(id).hidden=!h;$(id).innerHTML=h}
+ $$('#cNext .sug').forEach(b=>b.classList.toggle('on',!!pend&&same(list[+b.dataset.k].m,pend)))}
+function choose(m){if(over||!myTurn())return;if(pend&&same(pend,m))return human(m);pend=m;sel=-1;showPrev();draw()}
+for(const id of['#cPvM','#cPvD'])$(id).addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;if(a.dataset.act==='play'&&pend)human(pend);else{pend=null;showPrev();draw()}});
+function human(m){if(over||!myTurn())return;pend=null;apply(m,true);anim={f:m.f,t:m.t};sel=-1;refresh();if(opt.mode==='ai'&&!over){clearTimeout(aiTimer);aiTimer=setTimeout(ai,350)}}
+function ai(){if(over||S.turn!=='b'||opt.mode!=='ai')return;
+ let m;if(opt.level===0){const r=rank(S,1),pool=r.filter(x=>x.s>=r[0].s-90).slice(0,5);m=(Math.random()<.15?r[Math.min(r.length-1,(Math.random()*r.length)|0)]:pool[(Math.random()*pool.length)|0]).m}
+ else m=bestMove(S,3);
+ apply(m,true);anim={f:m.f,t:m.t};refresh()}
+const C=100,O=30,XY=i=>[O+(i&7)*C+C/2,O+(i>>3)*C+C/2],SQ=(i,fill,op)=>el('rect',{x:O+(i&7)*C,y:O+(i>>3)*C,width:C,height:C,fill,opacity:op},svg);
+let anim=null;
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+function draw(){
+ svg.innerHTML='';
+ el('rect',{x:0,y:0,width:860,height:860,rx:24,fill:'url(#wood)'},svg);
+ let sd=11;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+ for(let k=0;k<40;k++){const y=rnd()*860,a=rnd()*14-7;el('path',{d:`M8 ${y} C 260 ${y+a} 560 ${y-a*1.5} 852 ${y+a*.5}`,stroke:'#8a5a22',fill:'none','stroke-width':.6+rnd()*2.2,opacity:.05+rnd()*.07},svg)}
+ el('rect',{x:O-5,y:O-5,width:8*C+10,height:8*C+10,rx:5,fill:'#5a3d1c',opacity:.6},svg);
+ for(let i=0;i<64;i++)SQ(i,((i>>3)+(i&7))%2?'#93ae8c':'#f4efe1',1);
+ el('rect',{x:O,y:O,width:8*C,height:8*C,fill:'url(#cSheen)'},svg);
+ for(let k=0;k<8;k++){
+  el('text',{x:O+k*C+C/2,y:O+8*C+21,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'#6e4f27','font-family':'Nunito Sans'},svg).textContent='abcdefgh'[k];
+  el('text',{x:O/2,y:O+k*C+C/2+6,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'#6e4f27','font-family':'Nunito Sans'},svg).textContent=8-k}
+ if(lastM)for(const x of[lastM.f,lastM.t])SQ(x,'#f2cf62',.5);
+ if(sel>=0)SQ(sel,'#2f8a73',.42);
+ if(inCheck(S)){const[x,y]=XY(kingAt(S.b,S.turn));el('circle',{cx:x,cy:y,r:50,fill:'url(#cCheck)'},svg)}
+ if(opt.tutor){for(let j=0;j<64;j++)if(S.b[j]&&hanging(S,j)){const[x,y]=XY(j);el('circle',{cx:x,cy:y,r:45,fill:'none',stroke:'#e0674f','stroke-width':4.5,'stroke-dasharray':'10 7',class:'atari'},svg)}}
+ let moving=null;
+ for(let i=0;i<64;i++){const p=S.b[i];if(!p)continue;const[x,y]=XY(i);
+  const g=el('g',{},svg);
+  el('ellipse',{cx:x+3,cy:y+41,rx:28,ry:6.5,fill:'#1d2a1c',opacity:.22},g);
+  el('use',{href:'#pc-'+low(p),x:x-47,y:y-51,width:94,height:94,style:PSTY[col(p)]},g);
+  if(anim&&i===anim.t&&!calm.matches)moving={g,x,y}}
+ if(moving){const[fx,fy]=XY(anim.f),g=moving.g;svg.appendChild(g);g.style.transform=`translate(${fx-moving.x}px,${fy-moving.y}px)`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.transition='transform .3s cubic-bezier(.3,.75,.3,1)';g.style.transform='translate(0px,0px)'}))}
+ anim=null;
+ if(sel>=0)legal(S).filter(m=>m.f===sel).forEach(m=>{const[x,y]=XY(m.t);S.b[m.t]?el('circle',{cx:x,cy:y,r:45,fill:'none',stroke:'#2f8a73','stroke-width':6,opacity:.75},svg):el('circle',{cx:x,cy:y,r:13,fill:'#2f8a73',opacity:.6},svg)});
+ const arrow=(m,color,op,lab)=>{const[x1,y1]=XY(m.f),[x2,y2]=XY(m.t),a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1)-30,ex=x1+Math.cos(a)*L,ey=y1+Math.sin(a)*L;
+  const g=el('g',{opacity:op},svg);
+  el('line',{x1,y1,x2:ex,y2:ey,stroke:color,'stroke-width':13,'stroke-linecap':'round'},g);
+  el('path',{d:`M${x2-Math.cos(a)*8} ${y2-Math.sin(a)*8} L${ex+Math.cos(a+1.9)*26} ${ey+Math.sin(a+1.9)*26} L${ex+Math.cos(a-1.9)*26} ${ey+Math.sin(a-1.9)*26}Z`,fill:color},g);
+  if(lab)el('circle',{cx:x2+26,cy:y2-30,r:16,fill:color,stroke:'#fff','stroke-width':3},g);if(lab)el('text',{x:x2+26,y:y2-24,'text-anchor':'middle','font-size':18,'font-weight':700,fill:'#fff','font-family':'Zen Maru Gothic'},g).textContent=lab};
+ if(pend){const k=list.findIndex(e=>same(e.m,pend));arrow(pend,'#2f8a73',.95,'ABC'[k]||'');const[tx,ty]=XY(pend.t);el('rect',{x:tx-C/2+3,y:ty-C/2+3,width:C-6,height:C-6,fill:'none',stroke:'#2f8a73','stroke-width':5,'stroke-dasharray':'14 8'},svg);if(pendRep)arrow(pendRep,'#e0674f',.75,'?')}
+ else if(opt.tutor&&opt.hints&&!over&&myTurn()&&sel<0)list.slice(0,3).forEach((e,k)=>arrow(e.m,'#2f8a73',k?.55:.85,'ABC'[k]));
+}
+function panel(){
+ $('#cTurn').innerHTML=over?'<b>Partie terminée</b>':`${cdot(S.turn)}<b>${!myTurn()?'L’ordinateur réfléchit…':opt.mode==='ai'?'À vous de jouer':'Au tour de '+who(S.turn)}${inCheck(S)?' · échec !':''}</b>`;
+ $('#cLvl').hidden=opt.mode!=='ai';
+ let mw=0,mb=0;S.b.forEach(p=>{if(p){col(p)==='w'?mw+=PTS[low(p)]:mb+=PTS[low(p)]}});
+ {const INIT={p:8,n:2,b:2,r:2,q:1},have={w:{},b:{}};S.b.forEach(p=>{if(p&&low(p)!=='k'){const c=col(p);have[c][low(p)]=(have[c][low(p)]||0)+1}});
+  const took=c=>{const o=c==='w'?'b':'w';let pts=0,gl='';for(const t of['q','r','b','n','p']){const k=Math.max(0,INIT[t]-(have[o][t]||0));pts+=k*PTS[t];gl+=pieceSVG(t,o,24).repeat(k)}return{pts,gl}};
+  const tw=took('w'),tb=took('b'),d=mw-mb,det=x=>x.gl?`Pièces prises : <span class="gl">${x.gl}</span>`:'Aucune pièce prise pour l’instant';
+  $('#cSb').innerHTML=sbSide('cw',cdot('w'),'Blanc',tw.pts,det(tw),!over&&S.turn==='w')+sbSide('cb',cdot('b'),'Noir',tb.pts,det(tb),!over&&S.turn==='b')
+   +`<div class="bar2 inv" title="Part du matériel de Blanc"><i style="width:${(mw/(mw+mb)*100).toFixed(1)}%"></i></div><p class="lbl">Points gagnés en prenant des pièces (pion 1, cavalier 3, fou 3, tour 5, dame 9) : ${d===0?'égalité de matériel':`${d>0?'Blanc':'Noir'} a ${Math.abs(d)} point${Math.abs(d)>1?'s':''} d’avance`}</p>`}
+ $('#cMoves').textContent=sans.length?sans.map((x,k)=>k%2?x:`${k/2+1}. ${x}`).join(' '):'Les coups joués s’afficheront ici.';
+ const ec=$('#cEnd');if(over){ec.hidden=false;ec.innerHTML=`<h3>${over.t}</h3><p class="muted">${over.d} Annulez pour revoir la fin, ou lancez une nouvelle partie.</p>`}else ec.hidden=true;
+ const lc=$('#cLast'),nc=$('#cNext');
+ if(!opt.tutor){lc.innerHTML='<h3>Tuteur en pause</h3><p class="muted">Réactivez le tuteur pour voir l’explication de chaque coup.</p>';nc.hidden=true;return}
+ nc.hidden=false;
+ if(!explain)lc.innerHTML='<h3>Bienvenue</h3><p class="muted">Blanc commence. Touchez une pièce pour voir où elle peut aller, puis une case d’arrivée : le sensei explique le coup avant que vous le jouiez. Touchez à nouveau la case pour confirmer. Les pièces entourées de corail sont en danger.</p>';
+ else{const e=explain;lc.innerHTML=`<h3>${cdot(e.c)}${who(e.c)} · ${esc(e.san)}<span class="pill ${e.cls}">${e.label}</span></h3><ul class="why">${e.why.map(r=>`<li class="${r.v<0?'neg':''}">${esc(r.t)}</li>`).join('')}</ul>${e.alt?`<p class="alt">Le sensei aurait préféré <b>${esc(e.alt.san)}</b> : ${esc(e.alt.t.charAt(0).toLowerCase()+e.alt.t.slice(1))}</p>`:''}`}
+ if(over){nc.innerHTML='<h3>Et maintenant ?</h3><p class="muted">Rejouez la partie avec Annuler pour trouver le moment décisif.</p>';return}
+ if(!myTurn()){nc.innerHTML='<h3>Coups intéressants</h3><p class="muted">Les suggestions reviennent dès que c’est votre tour.</p>';return}
+ const top=list.slice(0,3);
+ nc.innerHTML=`<h3>Coups intéressants pour ${who(S.turn)}</h3><div class="sugs">${top.map((e,k)=>`<button class="sug" data-k="${k}"><span class="l">${'ABC'[k]}</span><span class="c">${esc(san(S,e.m))}</span><span class="t">${esc((feats(S,e.m).find(r=>r.v>0)||{t:'Améliore la position sans rien laisser en prise.'}).t)}</span></button>`).join('')}</div><p class="muted">Touchez une suggestion pour voir ce qui se passe, touchez-la encore pour la jouer.</p>`;
+}
+function refresh(){list=over||!myTurn()?[]:rank(S,2);pend=null;draw();panel();showPrev();
+ $('#cUndo').disabled=!moves.length;pressed('[data-cm]',b=>b.dataset.cm===opt.mode);pressed('[data-cl]',b=>+b.dataset.cl===opt.level);save()}
+function pt(ev){const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());const f=Math.floor((q.x-O)/C),r=Math.floor((q.y-O)/C);return inB(r,f)?r*8+f:-1}
+svg.addEventListener('click',e=>{if(over||!myTurn())return;const i=pt(e);if(i<0)return;
+ if(pend&&i===pend.t)return human(pend);
+ if(sel>=0){const m=legal(S).find(x=>x.f===sel&&x.t===i);if(m)return choose(m)}
+ if(pend){pend=null;showPrev()}
+ sel=S.b[i]&&col(S.b[i])===S.turn&&sel!==i?i:-1;draw()});
+$('#cNext').addEventListener('click',e=>{const b=e.target.closest('.sug');if(b)choose(list[+b.dataset.k].m)});
+$('#cUndo').onclick=()=>{clearTimeout(aiTimer);let m=moves.slice(0,-1);if(opt.mode==='ai'&&m.length%2===1)m=m.slice(0,-1);replay(m);refresh()};
+$('#cNew').onclick=()=>{clearTimeout(aiTimer);reset();refresh()};
+$$('[data-cm]').forEach(b=>b.onclick=()=>{opt.mode=b.dataset.cm;sel=-1;refresh();if(opt.mode==='ai'&&S.turn==='b'){clearTimeout(aiTimer);aiTimer=setTimeout(ai,400)}});
+$$('[data-cl]').forEach(b=>b.onclick=()=>{opt.level=+b.dataset.cl;refresh()});
+$('#cTutor').onchange=e=>{opt.tutor=e.target.checked;refresh()};
+$('#cHints').onchange=e=>{opt.hints=e.target.checked;refresh()};
+const LESSONS=[
+ ['♛','La valeur des pièces','Pion 1, cavalier 3, fou 3, tour 5, dame 9. N’échangez pas une pièce chère contre une moins chère.'],
+ ['♟','Le centre d’abord','Avancez les pions du centre (e4, d4) : ils libèrent vos fous et votre dame et prennent de la place.'],
+ ['♞','Développez vos pièces','Sortez cavaliers et fous avant la dame. Évitez de jouer deux fois la même pièce dans l’ouverture.'],
+ ['♚','Roquez tôt','Le roque met le roi à l’abri derrière ses pions et fait entrer la tour dans le jeu, en un seul coup.'],
+ ['♝','Rien en prise','Avant chaque coup, regardez ce que l’adversaire attaque. Le tuteur entoure en corail les pièces non protégées.'],
+ ['♜','Gagner la partie','Le but n’est pas de prendre le roi : il faut le mettre en échec sans qu’il puisse s’échapper. C’est l’échec et mat.']];
+const LT={'♛':'q','♟':'p','♞':'n','♚':'k','♝':'b','♜':'r'};
+$('#cLearn').innerHTML=LESSONS.map((l,k)=>`<div class="card lesson"><div class="glyph">${pieceSVG(LT[l[0]],k%2?'w':'b',74)}</div><div><h3>${l[1]}</h3><p>${l[2]}</p></div></div>`).join('');
+function start(d){Object.assign(opt,(d&&d.opt)||{});replay(d&&d.moves?d.moves:[[52,36],[12,28],[62,45],[1,18]]);$('#cTutor').checked=opt.tutor;$('#cHints').checked=opt.hints;refresh();
+ if(opt.mode==='ai'&&S.turn==='b'&&!over)aiTimer=setTimeout(ai,500)}
+return{start,state:()=>({moves:moves.map(m=>m.slice()),opt:{...opt}})};
+})();
+
+/* =================================================================== ACCUEIL, NAVIGATION, SAUVEGARDE */
+{const g=$('#pickGrid');for(let k=0;k<9;k++){el('line',{x1:20+k*35,y1:0,x2:20+k*35,y2:200},g);el('line',{x1:0,y1:16+k*35,x2:320,y2:16+k*35},g)}
+ const s=$('#pickStones');[[2,1,1],[3,2,2],[5,1,1],[4,3,2],[6,2,1],[2,3,2],[5,3,1],[3,4,2]].forEach(([x,y,c])=>el('circle',{cx:20+x*35,cy:16+y*35,r:16,fill:c===1?'url(#gk)':'url(#gw)',stroke:c===2?'#0002':'none'},s));
+ const c=$('#pickChess');for(let r=0;r<5;r++)for(let f=0;f<8;f++)el('rect',{x:f*40,y:r*40,width:40,height:40,fill:(r+f)%2?'#93ae8c':'#f4efe1'},c);
+ el('rect',{width:320,height:200,fill:'url(#cSheen)'},c);
+ [['r',0,0,'b'],['k',4,0,'b'],['p',3,1,'b'],['p',5,1,'b'],['n',5,2,'b'],['p',4,2,'b'],['p',4,3,'w'],['b',2,3,'w'],['q',3,4,'w'],['n',5,4,'w'],['k',6,4,'w']].forEach(([t,f,r,w])=>{el('ellipse',{cx:f*40+21,cy:r*40+36,rx:11,ry:2.6,fill:'#1d2a1c',opacity:.2},c);el('use',{href:'#pc-'+t,x:f*40+1,y:r*40,width:38,height:38,style:PSTY[w]},c)})}
+const views={'':'#vHome',go:'#vGo',echecs:'#vCh'};
+function route(){const h=location.hash.slice(1);const v=views[h]?h:'';for(const k in views)$(views[k]).hidden=k!==v;window.scrollTo(0,0)}
+$$('[data-go]').forEach(b=>b.onclick=()=>{const v=b.dataset.go;if(v)location.hash=v;else history.pushState('',document.title,location.pathname+location.search),route()});
+addEventListener('hashchange',route);
+const snap=()=>({go:GO.state(),ch:CH.state()});
+let ready=false;save=()=>{if(!ready)return;try{localStorage.setItem('jardin-jeux',JSON.stringify(snap()))}catch(e){}};
+function boot(data){let d=data&&data.go?data:null;if(!d){try{d=JSON.parse(localStorage.getItem('jardin-jeux')||'null')}catch(e){}}
+ GO.start(d&&d.go);CH.start(d&&d.ch);ready=true;save();route()}
+window.claude?.hot?.snapshot?.(snap);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
